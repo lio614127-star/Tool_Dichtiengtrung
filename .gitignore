@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.env
+.env
+venv/
+env/
+ENV/
+.venv/
+
+# Project Specific
+src/tool_transdouyin/output/
+src/tool_transdouyin/temp/
+src/tool_transdouyin/uploads/
+src/tool_transdouyin/thumbnails/
+VideoTransAI/
+.tmp_test_out/
+output_test/
+
+# Media & Temporary files
+*.wav
+*.mp3
+*.mp4
+*.avi
+*.mkv
+*.webm
+*.txt
+!requirements.txt
+!readme.txt
+!README.txt
+
+# Log files
+*.log
+
+# OS generated files
+.DS_Store
+Thumbs.db

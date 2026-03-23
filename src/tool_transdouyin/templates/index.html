@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tool_TransDouyin - Lồng tiếng AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/progress.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/result-viewer.css') }}">
+</head>
+
+<body>
+    <!-- Background decorations -->
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+    <div class="bg-blob blob-3"></div>
+
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon">T</div>
+                <span class="logo-text">Trans<span class="logo-accent">Douyin</span></span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <button class="nav-item active">
+                    <span class="nav-icon">📋</span>
+                    <span>Hàng đợi</span>
+                </button>
+                <button class="nav-item" id="btn-open-deepl">
+                    <span class="nav-icon">🔑</span>
+                    <span>DeepL API Keys</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="app-version">Phiên bản: 1.0.0</div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="page-header">
+                <h1>Lồng Tiếng Video Tự Động</h1>
+                <p>Tự động hóa trích xuất lời nói, dịch thuật và lồng tiếng AI cho video Douyin/TikTok.</p>
+            </header>
+
+            <!-- Backend Status Section -->
+            <section class="backend-status-card">
+                <div class="status-header">
+                    <div>
+                        <div class="status-title">Trạng thái backend</div>
+                        <div class="status-summary" id="status-summary">Đang kiểm tra hệ thống...</div>
+                    </div>
+                    <div class="status-badge" id="status-badge">Checking...</div>
+                </div>
+                <div class="status-grid">
+                    <div class="status-item">
+                        <span class="status-label">GPU / CPU</span>
+                        <div class="status-value" id="val-compute">--</div>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Whisper</span>
+                        <div class="status-value" id="val-whisper">--</div>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Demucs</span>
+                        <div class="status-value" id="val-demucs">--</div>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Video Encoder</span>
+                        <div class="status-value" id="val-encoder">--</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Upload Card -->
+            <section class="card" id="card-upload">
+                <div class="card-header">
+                    <div class="step-badge">+</div>
+                    <div>
+                        <h2 class="card-title">Thêm video vào hàng đợi</h2>
+                        <p class="card-desc">Hỗ trợ MP4, MKV, AVI, MOV, WEBM — kéo thả hoặc nhấn để chọn</p>
+                    </div>
+                </div>
+                <div class="drop-zone" id="drop-zone">
+                    <input type="file" id="video-input" accept=".mp4,.mkv,.avi,.mov,.webm,.flv,.ts" multiple hidden />
+                    <div class="drop-content" id="drop-content">
+                        <div class="drop-icon">🎥</div>
+                        <div class="drop-text"><strong>Nhấn để tải lên</strong> hoặc kéo thả vào đây</div>
+                        <div class="drop-sub">MP4 · MKV · AVI · MOV · WEBM · Chọn nhiều file cùng lúc</div>
+                    </div>
+                </div>
+                <div id="upload-status" class="upload-status"></div>
+            </section>
+
+            <!-- Queue List -->
+            <section class="card" id="card-queue" style="display: none;">
+                <div class="card-header">
+                    <div class="step-badge">📋</div>
+                    <div>
+                        <h2 class="card-title">Hàng đợi xử lý <span id="queue-count-badge" class="queue-badge">0</span>
+                        </h2>
+                        <p class="card-desc">Cấu hình từng video rồi bấm Bắt đầu</p>
+                    </div>
+                </div>
+                <div id="queue-list" class="queue-list"></div>
+
+                <!-- Start Queue Button -->
+                <div class="submit-area" style="margin-top: 1.5rem;">
+                    <button class="btn-primary btn-start" id="btn-start-queue" disabled>
+                        <span class="btn-icon">🚀</span>
+                        <span id="btn-queue-text">Bắt đầu xử lý hàng đợi</span>
+                    </button>
+                    <p class="start-note">Các video sẽ được xử lý tuần tự, từng cái một</p>
+                </div>
+            </section>
+
+            <!-- Progress Container (shown when a video is processing) -->
+            <div id="progress-container" class="progress-container" style="display:none">
+                <div class="pipeline-stepper">
+                    <div id="step-whisper" class="pipeline-step waiting">
+                        <div class="step-icon">🎤</div>
+                        <div class="step-name">Whisper</div>
+                        <div class="step-progress">
+                            <div class="step-progress-fill"></div>
+                        </div>
+                    </div>
+                    <div class="pipeline-connector"></div>
+                    <div id="step-translate" class="pipeline-step waiting">
+                        <div class="step-icon">🌐</div>
+                        <div class="step-name">Dịch</div>
+                        <div class="step-progress">
+                            <div class="step-progress-fill"></div>
+                        </div>
+                    </div>
+                    <div class="pipeline-connector"></div>
+                    <div id="step-tts" class="pipeline-step waiting">
+                        <div class="step-icon">🔊</div>
+                        <div class="step-name">TTS</div>
+                        <div class="step-progress">
+                            <div class="step-progress-fill"></div>
+                        </div>
+                    </div>
+                    <div class="pipeline-connector"></div>
+                    <div id="step-merge" class="pipeline-step waiting">
+                        <div class="step-icon">🎬</div>
+                        <div class="step-name">Ghép video</div>
+                        <div class="step-progress">
+                            <div class="step-progress-fill"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="progress-tabs">
+                    <button class="tab-btn active" data-tab="log">Log</button>
+                    <button class="tab-btn" data-tab="subtitle">Phụ đề</button>
+                </div>
+                <div id="progress-log" class="progress-log tab-content"></div>
+                <div id="subtitle-preview" class="subtitle-table tab-content" style="display:none">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Gốc</th>
+                                <th>Dịch</th>
+                            </tr>
+                        </thead>
+                        <tbody id="subtitle-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ── Config Modal ─────────────────────────────── -->
+    <div class="modal-overlay" id="modal-overlay" hidden>
+        <div class="modal-box" id="modal-box">
+            <div class="modal-header">
+                <h2 class="modal-title">⚙️ Cấu hình video</h2>
+                <button class="modal-close" id="modal-close">✕</button>
+            </div>
+            <div class="modal-body">
+
+                <!-- Video preview -->
+                <div class="modal-preview-wrap" id="modal-preview-wrap">
+                    <div class="modal-video-wrap" id="modal-video-wrap">
+                        <video id="modal-video" class="modal-video-player" playsinline preload="metadata"></video>
+                        <div class="blur-layer" id="modal-blur-layer"></div>
+                        <div class="subtitle-preview" id="modal-subtitle-preview" style="display:none;">Mẫu phụ đề xem
+                            trước</div>
+                        <div class="logo-stage" id="modal-logo-stage">
+                            <div class="logo-preview-item logo-preview-image" id="modal-logo-image-box" hidden>
+                                <img id="modal-logo-image" alt="Logo ảnh" />
+                            </div>
+                            <div class="logo-preview-item logo-preview-text" id="modal-logo-text-box" hidden>Logo text
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Mini controls -->
+                    <div class="modal-player-controls">
+                        <input type="range" class="player-progress" id="modal-progress" value="0" step="0.1" min="0"
+                            max="100" />
+                        <div class="player-time-row">
+                            <span id="modal-current">0:00</span>
+                            <button class="player-play-btn" id="modal-play-btn">▶</button>
+                            <span id="modal-duration">0:00</span>
+                        </div>
+                    </div>
+                    <!-- Blur controls -->
+                    <div class="blur-controls">
+                        <div style="display:flex;gap:8px;margin-bottom:8px;">
+                            <button class="btn-ghost btn-sm" id="modal-btn-add-blur">➕ Thêm vùng mờ</button>
+                            <button class="btn-danger btn-sm" id="modal-btn-clear-blur">🗑 Xóa tất cả</button>
+                        </div>
+                        <p class="hint-text">Vùng làm mờ (<span id="modal-blur-count">0</span>):</p>
+                        <div class="blur-list" id="modal-blur-list"></div>
+                    </div>
+                </div>
+
+                <!-- Config Fields -->
+                <div class="modal-fields">
+
+                    <!-- Ngôn ngữ gốc -->
+                    <label class="field-label">Ngôn ngữ gốc</label>
+                    <div class="select-wrapper">
+                        <select id="m-lang" class="custom-select">
+                            <option value="auto">🔍 Tự động phát hiện</option>
+                            <option value="zh">🇨🇳 Tiếng Trung</option>
+                            <option value="en">🇺🇸 Tiếng Anh</option>
+                            <option value="ja">🇯🇵 Tiếng Nhật</option>
+                            <option value="ko">🇰🇷 Tiếng Hàn</option>
+                            <option value="vi">🇻🇳 Tiếng Việt</option>
+                        </select>
+                        <span class="select-arrow">▾</span>
+                    </div>
+
+                    <!-- Văn phong dịch -->
+                    <label class="field-label" style="margin-top:14px;">Văn phong dịch</label>
+                    <div class="select-wrapper">
+                        <select id="m-style" class="custom-select">
+                            <optgroup label="Cơ bản">
+                                <option value="default">Cơ bản</option>
+                                <option value="movie">🎬 Phim ảnh</option>
+                                <option value="vlog">🤳 Vlog</option>
+                                <option value="sports">⚽ Thể thao</option>
+                                <option value="nature">🌿 Động/Thực vật</option>
+                                <option value="science">🔬 Khoa học</option>
+                                <option value="product">📦 Review sản phẩm</option>
+                            </optgroup>
+                            <optgroup id="saved-prompts-optgroup" label="Prompt đã lưu (trống)"></optgroup>
+                            <optgroup label="Tùy chỉnh">
+                                <option value="custom">✍️ Nhập prompt mới...</option>
+                            </optgroup>
+                        </select>
+                        <span class="select-arrow">▾</span>
+                    </div>
+                    <div id="m-custom-prompt-wrap" style="display:none;margin-top:10px;">
+                        <label class="field-label" style="margin-bottom:6px;">Tên nhãn gợi nhớ</label>
+                        <input type="text" id="m-custom-prompt-name" class="custom-input"
+                            placeholder="Ví dụ: Phong cách Review Phim..." />
+
+                        <label class="field-label" style="margin-top:10px; margin-bottom:6px;">Nội dung prompt</label>
+                        <textarea id="m-custom-prompt" rows="5" class="custom-textarea"
+                            placeholder="Ví dụ: Dịch theo phong cách ngắn gọn, mạnh..."></textarea>
+
+                        <div style="margin-top:10px; display:flex; gap:8px; justify-content:space-between;">
+                            <div style="display:flex; gap:8px;" id="m-custom-prompt-actions">
+                                <button class="btn-ghost btn-sm" id="btn-save-custom-prompt">💾 Lưu nhãn mới</button>
+                                <button class="btn-ghost btn-sm" id="btn-update-custom-prompt" style="display:none;">Cập
+                                    nhật nhãn</button>
+                            </div>
+                            <button class="btn-danger btn-sm" id="btn-delete-custom-prompt" style="display:none;">✕ Xóa
+                                mục này</button>
+                        </div>
+
+                        <p class="hint-text" style="margin-top:6px;">Prompt này sẽ thay cho văn phong mẫu.</p>
+                    </div>
+
+                    <!-- Dubbing toggle -->
+                    <div class="slider-row" style="margin-top:14px;">
+                        <label class="field-label" style="display:flex;align-items:center;cursor:pointer;gap:8px;">
+                            <input type="checkbox" id="m-dubbing-enabled" checked class="custom-checkbox" />
+                            <strong>Bật giọng lồng tiếng</strong>
+                        </label>
+                        <p class="hint-text" style="padding-left:24px;margin-top:2px;">Khi tắt, video giữ âm thanh gốc.
+                        </p>
+                    </div>
+
+                    <div id="m-dubbing-controls">
+                        <!-- Voice selector -->
+                        <label class="field-label" style="margin-top:14px;">Giọng lồng tiếng</label>
+                        <div class="select-wrapper">
+                            <select id="m-voice" class="custom-select">
+                                <optgroup label="🇻🇳 Tiếng Việt (Cao cấp - Valtec)">
+                                    <option value="valtec-NF">Valtec NF (Nữ - Bắc)</option>
+                                    <option value="valtec-SF">Valtec SF (Nữ - Nam)</option>
+                                    <option value="valtec-NM1">Valtec NM1 (Nam - Bắc 1)</option>
+                                    <option value="valtec-NM2">Valtec NM2 (Nam - Bắc 2)</option>
+                                    <option value="valtec-SM">Valtec SM (Nam - Nam)</option>
+                                </optgroup>
+                                <optgroup label="🇻🇳 Tiếng Việt (Chung)">
+                                    <option value="vi-VN-HoaiMyNeural">HoaiMy (Nữ) — "Chị Google"</option>
+                                    <option value="vi-VN-NamMinhNeural">NamMinh (Nam) — Review, thuyết minh</option>
+                                </optgroup>
+                                <optgroup label="🇨🇳 Tiếng Trung">
+                                    <option value="zh-CN-XiaoxiaoNeural">Xiaoxiao (Nữ) — Warm, friendly</option>
+                                    <option value="zh-CN-YunxiNeural">Yunxi (Nam) — Vlog, narration</option>
+                                    <option value="zh-CN-XiaoyiNeural">Xiaoyi (Nữ) — TikTok/Douyin</option>
+                                    <option value="zh-CN-YunjianNeural">Yunjian (Nam) — Phim tài liệu</option>
+                                </optgroup>
+                                <optgroup label="🇺🇸 English">
+                                    <option value="en-US-JennyNeural">Jenny (Female) — Professional</option>
+                                    <option value="en-US-GuyNeural">Guy (Male) — Narration</option>
+                                    <option value="en-US-AriaNeural">Aria (Female) — Energetic</option>
+                                    <option value="en-US-DavisNeural">Davis (Male) — Podcast</option>
+                                    <option value="en-US-SaraNeural">Sara (Female) — Storytelling</option>
+                                    <option value="en-US-TonyNeural">Tony (Male) — Casual</option>
+                                </optgroup>
+                            </select>
+                            <span class="select-arrow">▾</span>
+                        </div>
+
+                        <!-- SmartVoice -->
+                        <div class="slider-row" style="margin-top:14px;">
+                            <label class="field-label" style="display:flex;align-items:center;cursor:pointer;gap:8px;">
+                                <input type="checkbox" id="m-smart-voice" class="custom-checkbox" />
+                                <strong>SmartVoice</strong>
+                            </label>
+                            <p class="hint-text" style="padding-left:24px;margin-top:2px;">Tách khử giọng gốc bằng AI
+                                Demucs</p>
+                        </div>
+
+                        <!-- 4 Sliders -->
+                        <div class="slider-group" style="margin-top:10px;">
+                            <div class="slider-row">
+                                <label class="field-label">Tốc độ: <span id="m-rate-val"
+                                        class="slider-val">1.00x</span></label>
+                                <input type="range" id="m-rate" class="custom-range" min="50" max="300" value="100"
+                                    step="5" />
+                                <div class="slider-labels"><span>Chậm (0.5x)</span><span>Nhanh (3.0x)</span></div>
+                            </div>
+                            <div class="slider-row">
+                                <label class="field-label">Âm lượng giọng: <span id="m-voice-vol-val"
+                                        class="slider-val">100%</span></label>
+                                <input type="range" id="m-voice-vol" class="custom-range" min="10" max="200" value="100"
+                                    step="5" />
+                                <div class="slider-labels"><span>Nhỏ (10%)</span><span>To (200%)</span></div>
+                            </div>
+                            <div class="slider-row">
+                                <label class="field-label">Pitch: <span id="m-pitch-val"
+                                        class="slider-val">0.50</span></label>
+                                <input type="range" id="m-pitch" class="custom-range" min="10" max="100" value="50"
+                                    step="5" />
+                                <div class="slider-labels"><span>Thấp (0.1)</span><span>Cao (1.0)</span></div>
+                            </div>
+                            <div class="slider-row">
+                                <label class="field-label">Âm lượng gốc: <span id="m-orig-vol-val"
+                                        class="slider-val">10%</span></label>
+                                <input type="range" id="m-orig-vol" class="custom-range" min="0" max="100" value="10"
+                                    step="5" />
+                                <div class="slider-labels"><span>Tắt (0%)</span><span>100%</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Voice preview -->
+                        <button class="btn-ghost" id="m-btn-preview"
+                            style="width:100%;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;">
+                            <span id="m-preview-icon">🔊</span><span id="m-preview-text">Nghe thử giọng</span>
+                        </button>
+                    </div>
+
+                    <!-- Ratio -->
+                    <label class="field-label" style="margin-top:14px;">Tỉ lệ video đầu ra</label>
+                    <div class="select-wrapper">
+                        <select id="m-ratio" class="custom-select">
+                            <option value="original">Giữ nguyên</option>
+                            <option value="16:9">16:9</option>
+                            <option value="9:16">9:16</option>
+                        </select>
+                        <span class="select-arrow">▾</span>
+                    </div>
+
+                    <!-- Logo / watermark -->
+                    <div class="blur-controls" style="margin-top:16px;">
+                        <h3 class="section-title">🏷 Logo / watermark</h3>
+
+                        <label class="field-label">Logo ảnh</label>
+                        <div class="logo-file-row">
+                            <input type="file" id="m-logo-file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                            <button type="button" class="btn-ghost btn-sm" id="m-logo-clear">Xóa logo</button>
+                        </div>
+                        <p class="hint-text" id="m-logo-file-name">Chưa chọn logo ảnh</p>
+
+                        <div class="slider-row" style="margin-top:10px;">
+                            <label class="field-label">Kích thước logo: <span id="m-logo-size-val"
+                                    class="slider-val">18%</span></label>
+                            <input type="range" id="m-logo-size" class="custom-range" min="8" max="40" value="18"
+                                step="1" />
+                        </div>
+
+                        <label class="field-label" style="margin-top:12px;">Text logo</label>
+                        <input id="m-logo-text" type="text" class="custom-input" placeholder="Ví dụ: @MyChannel" />
+
+                        <div class="slider-row" style="margin-top:10px;">
+                            <label class="field-label">Cỡ chữ logo: <span id="m-logo-text-size-val"
+                                    class="slider-val">40px</span></label>
+                            <input type="range" id="m-logo-text-size" class="custom-range" min="18" max="72" value="40"
+                                step="1" />
+                        </div>
+
+                        <div style="display:flex;gap:20px;margin-top:10px;align-items:center;">
+                            <div>
+                                <label class="field-label" style="margin-bottom:6px;">🎨 Màu text logo</label>
+                                <input type="color" id="m-logo-text-color" value="#FFFFFF" class="color-picker" />
+                            </div>
+                        </div>
+                        <p class="hint-text" style="margin-top:10px;">Kéo logo trên khung preview để đổi vị trí.</p>
+                    </div>
+
+                    <!-- Phụ đề hardsub -->
+                    <div class="blur-controls" style="margin-top:16px;">
+                        <h3 class="section-title">📝 Phụ đề (Hardsub)</h3>
+                        <label class="field-label" style="display:flex;align-items:center;cursor:pointer;gap:8px;">
+                            <input type="checkbox" id="m-sub-enabled" checked class="custom-checkbox" />
+                            <span>Chèn phụ đề vào video</span>
+                        </label>
+                        <div id="m-sub-options" style="display:block;padding-left:22px;margin-top:10px;">
+                            <div class="select-wrapper" style="margin-bottom:10px;">
+                                <select id="m-sub-pos" class="custom-select">
+                                    <option value="2">Dưới cùng</option>
+                                    <option value="1">Dưới-Trái</option>
+                                    <option value="3">Dưới-Phải</option>
+                                    <option value="8">Trên cùng</option>
+                                    <option value="5">Giữa</option>
+                                </select>
+                                <span class="select-arrow">▾</span>
+                            </div>
+                            <div class="slider-row">
+                                <label class="field-label">Size: <span id="m-sub-size-val"
+                                        class="slider-val">50</span></label>
+                                <input type="range" id="m-sub-size" class="custom-range" min="25" max="80" value="50"
+                                    step="1" />
+                            </div>
+                            <div style="display:flex;gap:20px;margin-top:10px;align-items:center;">
+                                <div>
+                                    <label class="field-label" style="margin-bottom:6px;">🎨 Màu chữ</label>
+                                    <input type="color" id="m-sub-color" value="#FFFF00" class="color-picker" />
+                                </div>
+                                <div>
+                                    <label class="field-label" style="margin-bottom:6px;">🔳 Viền</label>
+                                    <input type="color" id="m-sub-outline" value="#000000" class="color-picker" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-ghost" id="modal-apply-all" style="margin-right:auto;">📋 Áp dụng cho tất cả video
+                    còn lại</button>
+                <button class="btn-ghost" id="modal-cancel">Hủy</button>
+                <button class="btn-primary" id="modal-save">💾 Lưu cấu hình</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Viewer Modal -->
+    <div id="result-modal" class="result-modal-overlay" style="display:none">
+        <div class="result-modal">
+            <button class="result-close-btn" onclick="closeResultViewer()">✕</button>
+            <div class="result-video-area">
+                <video id="result-video" controls></video>
+                <div class="result-actions">
+                    <a id="btn-download-video" class="btn-download" download>📥 Tải video</a>
+                    <a id="btn-download-srt" class="btn-download" download>📄 Tải SRT</a>
+                    <button id="btn-open-folder" class="btn-folder" onclick="openOutputFolder()">📂 Mở thư mục</button>
+                </div>
+            </div>
+            <div class="result-sidebar">
+                <h3>Phụ đề</h3>
+                <div id="subtitle-list" class="subtitle-list"></div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <!-- ── DeepL API Keys Modal ───────────────────────── -->
+    <div class="modal-overlay" id="deepl-modal-overlay" hidden>
+        <div class="modal-box" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2 class="modal-title">🔑 Quản lý DeepL API Keys</h2>
+                <button class="modal-close" id="deepl-modal-close">✕</button>
+            </div>
+            <div class="modal-body" style="padding: 24px; flex-direction: column; overflow-y: auto;">
+                <p class="hint-text" style="margin-bottom: 20px; font-size: 0.85rem; line-height: 1.5;">Đăng ký tài
+                    khoản API tại <a href="https://deepl.com" target="_blank"
+                        style="color:var(--primary);text-decoration:none;">deepl.com</a>. Hệ thống sẽ tự động xoay tua
+                    các key khi hết dung lượng 500k ký tự/tháng.</p>
+
+                <div style="display:flex; gap:12px; margin-bottom: 24px; align-items: flex-end;">
+                    <div style="flex: 1;">
+                        <label class="field-label" style="margin-bottom: 4px;">Tên định danh</label>
+                        <input type="text" id="deepl-key-name" class="custom-input" placeholder="VD: LiiO_Account1"
+                            style="margin-top: 0;">
+                    </div>
+                    <div style="flex: 2;">
+                        <label class="field-label" style="margin-bottom: 4px;">DeepL API Key</label>
+                        <input type="text" id="deepl-key-value" class="custom-input" placeholder="Nhập API Key..."
+                            style="margin-top: 0;">
+                    </div>
+                    <button class="btn-primary" id="btn-add-deepl-key"
+                        style="padding: 0 20px; height: 38px; border-radius: 12px; white-space: nowrap; font-size: 0.9rem;">Thêm
+                        Key</button>
+                </div>
+
+                <div style="height: 1px; background: var(--border); margin-bottom: 16px;"></div>
+
+                <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom: 12px;">
+                    <h3 style="font-size: 0.95rem; font-weight: 600; color: var(--text);">Kho khoá API</h3>
+                    <div id="deepl-status-msg" style="font-size: 0.85rem; font-weight: 500;"></div>
+                </div>
+
+                <div id="deepl-keys-list"
+                    style="max-height: 280px; overflow-y: auto; display:flex; flex-direction: column; gap: 8px; padding-right: 4px;">
+                    <!-- List items will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/progress.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/result-viewer.js') }}"></script>
+</body>
+
+</html>

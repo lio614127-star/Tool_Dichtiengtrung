@@ -1,0 +1,242 @@
+/* ─── Phase 7: Progress UI Styles ─────────────────────────── */
+
+/* Pipeline Stepper Container */
+.pipeline-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 1.5rem 1rem;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    overflow-x: auto;
+}
+
+/* Individual Step */
+.pipeline-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 100px;
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+}
+
+.pipeline-step.waiting {
+    opacity: 0.4;
+    border-color: #444;
+}
+
+.pipeline-step.running {
+    border-color: #4f9cf9;
+    background: rgba(79, 156, 249, 0.1);
+    animation: pulse 1.5s infinite ease-in-out;
+}
+
+.pipeline-step.done {
+    border-color: #4caf50;
+    background: rgba(76, 175, 80, 0.1);
+    opacity: 1;
+}
+
+.pipeline-step.error {
+    border-color: #f44336;
+    background: rgba(244, 67, 54, 0.1);
+    opacity: 1;
+}
+
+.pipeline-step .step-icon {
+    font-size: 1.6rem;
+    line-height: 1;
+}
+
+.pipeline-step.done .step-icon::after {
+    content: '';
+}
+
+.pipeline-step .step-name {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #ccc;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.pipeline-step.running .step-name {
+    color: #4f9cf9;
+}
+
+.pipeline-step.done .step-name {
+    color: #4caf50;
+}
+
+.pipeline-step.error .step-name {
+    color: #f44336;
+}
+
+/* Mini progress bar inside each step */
+.pipeline-step .step-progress {
+    width: 80px;
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.pipeline-step .step-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #4f9cf9, #7c3aed);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+}
+
+.pipeline-step.done .step-progress-fill {
+    width: 100%;
+    background: #4caf50;
+}
+
+.pipeline-step.error .step-progress-fill {
+    background: #f44336;
+}
+
+/* Connector line between steps */
+.pipeline-connector {
+    flex: 1;
+    height: 2px;
+    background: rgba(255,255,255,0.15);
+    min-width: 20px;
+    max-width: 60px;
+    transition: background 0.3s;
+}
+
+/* ─── Progress Container ──────────────────────────── */
+.progress-container {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+}
+
+/* ─── Tabs ────────────────────────────────────────── */
+.progress-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 0;
+}
+
+.tab-btn {
+    padding: 6px 16px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: #888;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    margin-bottom: -1px;
+}
+
+.tab-btn:hover {
+    color: #ccc;
+}
+
+.tab-btn.active {
+    border-bottom-color: #4f9cf9;
+    color: #4f9cf9;
+}
+
+/* ─── Log Panel ───────────────────────────────────── */
+.progress-log {
+    max-height: 200px;
+    overflow-y: auto;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: #aaa;
+    background: rgba(0,0,0,0.3);
+    border-radius: 8px;
+    padding: 0.75rem;
+    scroll-behavior: smooth;
+}
+
+.progress-log .log-entry {
+    padding: 1px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+
+.progress-log .log-entry:last-child {
+    border-bottom: none;
+    color: #e0e0e0;
+}
+
+/* Scrollbar */
+.progress-log::-webkit-scrollbar {
+    width: 4px;
+}
+.progress-log::-webkit-scrollbar-track {
+    background: transparent;
+}
+.progress-log::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.2);
+    border-radius: 2px;
+}
+
+/* ─── Subtitle Table ──────────────────────────────── */
+.subtitle-table {
+    max-height: 200px;
+    overflow-y: auto;
+    border-radius: 8px;
+}
+
+.subtitle-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+}
+
+.subtitle-table thead th {
+    text-align: left;
+    padding: 6px 10px;
+    background: rgba(255,255,255,0.06);
+    color: #888;
+    font-weight: 600;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    position: sticky;
+    top: 0;
+}
+
+.subtitle-table tbody td {
+    padding: 5px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: #ccc;
+    vertical-align: top;
+}
+
+.subtitle-table tbody tr:hover td {
+    background: rgba(255,255,255,0.04);
+}
+
+/* Tab content visibility */
+.tab-content {
+    display: block;
+}
+.tab-content[style*="display:none"],
+.tab-content[style*="display: none"] {
+    display: none !important;
+}
+
+/* ─── Pulse Animation ─────────────────────────────── */
+@keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(79, 156, 249, 0.4); }
+    50% { box-shadow: 0 0 0 6px rgba(79, 156, 249, 0); }
+}

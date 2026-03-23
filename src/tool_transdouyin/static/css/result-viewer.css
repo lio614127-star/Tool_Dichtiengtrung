@@ -1,0 +1,230 @@
+/* ─── Phase 7: Result Viewer Modal ─────────────────────────── */
+
+/* Fix z-index stacking for the overlay */
+.result-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    box-sizing: border-box;
+}
+
+/* Modal container */
+.result-modal {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    gap: 1rem;
+    max-width: 90vw;
+    width: 100%;
+    max-height: 88vh;
+    background: #1a1a2e;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 25px 80px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.05);
+}
+
+/* Close button */
+.result-close-btn {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    z-index: 10;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #ccc;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.result-close-btn:hover {
+    background: rgba(244,67,54,0.3);
+    border-color: #f44336;
+    color: #fff;
+}
+
+/* Video area — left 60% */
+.result-video-area {
+    flex: 3;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: #000;
+    border-radius: 18px 0 0 18px;
+    overflow: hidden;
+}
+
+.result-video-area video {
+    width: 100%;
+    flex: 1;
+    max-height: calc(88vh - 80px);
+    display: block;
+    background: #000;
+}
+
+/* Download action buttons under video */
+.result-actions {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px;
+    background: rgba(255,255,255,0.03);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    flex-wrap: wrap;
+}
+
+.btn-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 14px;
+    background: rgba(79,156,249,0.15);
+    border: 1px solid rgba(79,156,249,0.4);
+    border-radius: 8px;
+    color: #4f9cf9;
+    text-decoration: none;
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-download:hover {
+    background: rgba(79,156,249,0.25);
+    border-color: #4f9cf9;
+}
+
+.btn-folder {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 14px;
+    background: rgba(76,175,80,0.12);
+    border: 1px solid rgba(76,175,80,0.35);
+    border-radius: 8px;
+    color: #4caf50;
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-folder:hover {
+    background: rgba(76,175,80,0.22);
+    border-color: #4caf50;
+}
+
+/* Subtitle sidebar — right 40% */
+.result-sidebar {
+    flex: 2;
+    display: flex;
+    flex-direction: column;
+    min-width: 220px;
+    max-width: 340px;
+    padding: 1.2rem 0.75rem 1rem;
+    border-left: 1px solid rgba(255,255,255,0.07);
+    overflow: hidden;
+}
+
+.result-sidebar h3 {
+    margin: 0 0 0.75rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #ccc;
+    padding: 0 0.25rem;
+}
+
+/* Subtitle scroll list */
+.subtitle-list {
+    flex: 1;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+}
+
+.subtitle-list::-webkit-scrollbar {
+    width: 4px;
+}
+.subtitle-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+.subtitle-list::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.15);
+    border-radius: 2px;
+}
+
+/* Individual subtitle row */
+.subtitle-row {
+    display: flex;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 2px;
+}
+
+.subtitle-row:hover {
+    background: rgba(255,255,255,0.05);
+}
+
+.subtitle-row.active {
+    background: rgba(79,156,249,0.18);
+    border-left: 2px solid #4f9cf9;
+    padding-left: 6px;
+}
+
+.subtitle-row .time {
+    flex-shrink: 0;
+    font-family: 'Courier New', monospace;
+    font-size: 0.68rem;
+    color: #666;
+    padding-top: 1px;
+    min-width: 42px;
+}
+
+.subtitle-row.active .time {
+    color: #4f9cf9;
+}
+
+.subtitle-row .text {
+    font-size: 0.78rem;
+    color: #ccc;
+    line-height: 1.4;
+}
+
+.subtitle-row.active .text {
+    color: #fff;
+}
+
+/* Responsive: stack vertically on narrow screens */
+@media (max-width: 640px) {
+    .result-modal {
+        flex-direction: column;
+        max-height: 95vh;
+    }
+
+    .result-video-area {
+        border-radius: 18px 18px 0 0;
+    }
+
+    .result-sidebar {
+        max-width: 100%;
+        border-left: none;
+        border-top: 1px solid rgba(255,255,255,0.07);
+        max-height: 200px;
+    }
+}
